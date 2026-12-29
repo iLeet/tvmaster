@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Server status page lists each drive once**, not once for every folder mounted from it.
+
 ## 1.8.0
 
 - **New info channel: Server info.** *New channel → Server info* makes a channel showing how your TVMaster server is doing: processor, memory, free disk space, what is on air, how many files are in the library and how long it has been up, read live. It is also a page kind ("Server status") you can add to any info channel. Everyone who can watch the channel sees it.

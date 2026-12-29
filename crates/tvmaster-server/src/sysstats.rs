@@ -238,18 +238,27 @@ pub(crate) fn rows(v: &Value, on_air: &[String], files: i64) -> Vec<ListItem> {
             format!("{} free", gb(n("/memory/available"))),
         ),
     ];
+    // One line a drive: in a container the same drive shows up once for each folder mounted from it.
+    let mut drives: Vec<((u64, u64), Vec<&str>)> = Vec::new();
     for d in v["disks"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
-        let used_for: Vec<&str> = d["used_for"]
+        let size = (
+            d["free"].as_u64().unwrap_or(0),
+            d["total"].as_u64().unwrap_or(0),
+        );
+        let used_for = d["used_for"]
             .as_array()
-            .map(|a| a.iter().filter_map(Value::as_str).collect())
-            .unwrap_or_default();
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str);
+        match drives.iter_mut().find(|(k, _)| *k == size) {
+            Some((_, list)) => list.extend(used_for),
+            None => drives.push((size, used_for.collect())),
+        }
+    }
+    for ((free, total), used_for) in drives {
         out.push(row(
             "HDD",
-            format!(
-                "{} free of {}",
-                gb(d["free"].as_u64().unwrap_or(0)),
-                gb(d["total"].as_u64().unwrap_or(0))
-            ),
+            format!("{} free of {}", gb(free), gb(total)),
             used_for.join(", "),
         ));
     }
@@ -366,11 +375,15 @@ mod tests {
             "host": { "threads": 4, "cpu_model": "i3", "uptime_s": 90_000 },
             "cpu": { "usage_pct": 41.4, "load": [1.0, 0.5, 0.25] },
             "memory": { "used": 1u64 << 30, "total": 4u64 << 30, "available": 3u64 << 30 },
-            "disks": [{ "free": 500u64 << 30, "total": 915u64 << 30, "used_for": ["media: TV Shows"] }],
+            "disks": [
+                { "free": 500u64 << 30, "total": 915u64 << 30, "used_for": ["TVMaster's data"] },
+                { "free": 500u64 << 30, "total": 915u64 << 30, "used_for": ["media: TV Shows"] },
+            ],
         });
         let r = rows(&v, &["Treehouse".to_string()], 12);
         assert!(r.iter().any(|x| x.text == "Processor 41% busy"));
         assert!(r.iter().any(|x| x.text == "Memory 1.0 GB of 4.0 GB in use"));
+        assert_eq!(r.iter().filter(|x| x.tag == "HDD").count(), 1);
         assert!(r.iter().any(|x| x.text == "500 GB free of 915 GB"));
         assert!(r.iter().any(|x| x.sub == "Treehouse"));
         // an empty reading still draws something sensible
