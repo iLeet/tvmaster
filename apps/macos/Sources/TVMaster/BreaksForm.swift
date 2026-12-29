@@ -74,6 +74,8 @@ struct BreaksForm: View {
                         Picker("Try it on a slot of", selection: $slot) { Text("30 min").tag(30); Text("60 min").tag(60); Text("2 hours").tag(120) }.pickerStyle(.segmented)
                         Stepper("About how long is each break: \(ads.podSeconds) s", value: bind(\.podSeconds), in: 20...900, step: 10)
                         Stepper("At most \(ads.maxBreaks) breaks inside one show", value: bind(\.maxBreaks), in: 0...8)
+                        Stepper("Longest commercial: \(ads.maxClipSeconds == 0 ? "any length" : "\(ads.maxClipSeconds) s")", value: bind(\.maxClipSeconds), in: 0...900, step: 15)
+                        Text("Anything longer is never used in a break.").font(.caption).foregroundStyle(.secondary)
                         Stepper("Don't repeat a commercial for \(ads.noRepeat) commercials", value: bind(\.noRepeat), in: 1...200)
                         Stepper("Minutes of ads per hour: \(ads.minutesPerHour)", value: bind(\.minutesPerHour), in: 0...30)
                         Text("Only for a channel with no weekly lineup. With time slots the ads fill whatever is left of each slot.").font(.caption).foregroundStyle(.secondary)

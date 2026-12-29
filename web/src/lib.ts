@@ -144,6 +144,7 @@ export function defaultAds(): AdConfig {
     pod_seconds: 120,
     max_breaks: 4,
     no_repeat: 12,
+    max_clip_seconds: 180,
     years: null,
     mid_breaks: true,
     bumpers: { brb: true, back_to: true, up_next: true, station_id: true, later_today_every: 3 },

@@ -63,6 +63,7 @@ export interface AdConfig {
   pod_seconds: number;
   max_breaks: number;
   no_repeat: number;
+  max_clip_seconds: number;
   years: [number, number] | null;
   mid_breaks: boolean;
   bumpers: BumperToggles;

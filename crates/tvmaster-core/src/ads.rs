@@ -108,6 +108,10 @@ pub struct AdConfig {
     /// Most breaks inside one show (a final break after the show is extra).
     #[serde(default = "default_breaks")]
     pub max_breaks: u32,
+    /// Clips longer than this many seconds are never aired in a break, so a long video in a
+    /// commercials folder is not mistaken for an ad (0 = any length).
+    #[serde(default = "default_max_clip")]
+    pub max_clip_seconds: u32,
     /// Do not repeat a commercial within this many plays.
     #[serde(default = "default_no_repeat")]
     pub no_repeat: u32,
@@ -130,6 +134,9 @@ fn default_pod() -> u32 {
 fn default_breaks() -> u32 {
     4
 }
+fn default_max_clip() -> u32 {
+    180
+}
 fn default_no_repeat() -> u32 {
     12
 }
@@ -143,6 +150,7 @@ impl Default for AdConfig {
             minutes_per_hour: default_mph(),
             pod_seconds: default_pod(),
             max_breaks: default_breaks(),
+            max_clip_seconds: default_max_clip(),
             no_repeat: default_no_repeat(),
             years: None,
             mid_breaks: true,
@@ -158,6 +166,9 @@ impl AdConfig {
         }
         if !(20..=900).contains(&self.pod_seconds) {
             return Err("ads.pod_seconds must be 20-900".into());
+        }
+        if self.max_clip_seconds != 0 && !(5..=900).contains(&self.max_clip_seconds) {
+            return Err("ads.max_clip_seconds must be 0 (any) or 5-900".into());
         }
         if self.max_breaks > 8 {
             return Err("ads.max_breaks must be 0-8".into());
@@ -557,6 +568,10 @@ impl Expander<'_> {
             (Some(_), None) => false,
             _ => true,
         };
+        let longest = match self.cfg.max_clip_seconds {
+            0 => u64::MAX,
+            s => u64::from(s) * 1000 + 999,
+        };
         let pool: Vec<AdClip> = self
             .inputs
             .pool
@@ -564,6 +579,7 @@ impl Expander<'_> {
             .iter()
             .copied()
             .filter(ok_year)
+            .filter(|c| c.dur_ms <= longest)
             .collect();
         let window = self.cfg.no_repeat as usize;
         let skip: Vec<i64> = self.recent.iter().rev().take(window).copied().collect();

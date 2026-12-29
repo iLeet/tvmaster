@@ -90,6 +90,8 @@ struct Active<'l> {
     label: String,
     /// For a "one episode" slot: when this showing of it began.
     once_from: Option<i64>,
+    /// When this showing of a time slot is over (not set for events).
+    ends: Option<i64>,
 }
 
 fn resolve<'l>(c: &Compiled<'l>, t_ms: i64) -> Option<Active<'l>> {
@@ -100,6 +102,7 @@ fn resolve<'l>(c: &Compiled<'l>, t_ms: i64) -> Option<Active<'l>> {
                 scope: Some(format!("event:{}", e.name.to_lowercase())),
                 label: e.name.to_string(),
                 once_from: None,
+                ends: None,
             });
         }
     }
@@ -110,6 +113,7 @@ fn resolve<'l>(c: &Compiled<'l>, t_ms: i64) -> Option<Active<'l>> {
             scope: None,
             label: b.name.to_string(),
             once_from: b.once.then(|| b.showing_start(&c.zone, local)),
+            ends: Some(b.showing_end(&c.zone, local)),
         })
     };
     for s in c.seasons.iter().filter(|s| s.active(local)) {
@@ -330,6 +334,9 @@ impl Gen<'_> {
 
 /// Start time to begin scheduling from: the grid slot containing `ms`
 /// (or `ms` itself when the lineup has no grid).
+/// How many episodes are looked through for one that fits what is left of a time slot.
+const FIT_TRIES: usize = 12;
+
 /// Sign-off is scheduled in pieces this long, so edits take effect promptly.
 const SIGNOFF_CHUNK_MS: i64 = 30 * 60_000;
 
@@ -452,6 +459,24 @@ pub fn generate(
             pick = gen.pick_with_fallback(src, &fill, scope.as_deref(), t);
         }
 
+        // Time slots keep their start times: an episode too long for what is left of this one is
+        // passed over for one that fits, so the next programme is not pushed late.
+        if let (Some(_), Some(ends), Some(first)) =
+            (grid, active.as_ref().and_then(|a| a.ends), pick.as_ref())
+        {
+            if !spent && t + first.dur_ms as i64 > ends {
+                let kept = gen.cursors.clone();
+                let fits = (0..FIT_TRIES)
+                    .map_while(|_| gen.pick_with_fallback(src, &fill, scope.as_deref(), t))
+                    .find(|p| t + p.dur_ms as i64 <= ends);
+                match fits {
+                    Some(p) => pick = Some(p),
+                    // Nothing is short enough: air the first one after all.
+                    None => *gen.cursors = kept,
+                }
+            }
+        }
+
         let Some(p) = pick else {
             // Nothing playable at all: hold the slot with filler.
             let end = match grid {
@@ -567,6 +592,25 @@ mod tests {
     }
 
     /// shows: (name, episodes). Ids are show_index*100 + episode_number.
+    /// Shows whose episodes run for the given numbers of minutes.
+    fn catalog_of_minutes(shows: &[(&str, &[u64])]) -> Catalog {
+        let mut m = Vec::new();
+        for (si, (name, lengths)) in shows.iter().enumerate() {
+            for (i, minutes) in lengths.iter().enumerate() {
+                let e = i as u32 + 1;
+                m.push(MediaRef {
+                    id: si as i64 * 100 + i64::from(e),
+                    show: Some(name.to_string()),
+                    season: Some(1),
+                    episode: Some(e),
+                    sort_key: format!("{name}{e}"),
+                    duration_ms: minutes * 60_000,
+                });
+            }
+        }
+        Catalog::build(&m)
+    }
+
     fn catalog(shows: &[(&str, u32)]) -> Catalog {
         let mut m = Vec::new();
         for (si, (name, n)) in shows.iter().enumerate() {
@@ -1728,5 +1772,65 @@ mod tests {
         let clean = s.gen(&mut Cursors::new(), from, from + 3 * HOUR);
         assert!(clean.iter().all(|i| i.kind != ItemKind::Commercial));
         assert_contiguous(&clean);
+    }
+
+    #[test]
+    fn an_episode_too_long_for_the_slot_waits_so_the_next_programme_starts_on_time() {
+        // A's second episode is 70 minutes; the others are 25.
+        let cat = catalog_of_minutes(&[("A", &[25, 70, 25]), ("B", &[25, 25])]);
+        let s = Setup::new(
+            cat,
+            lineup(
+                r#"{"grid_minutes":30,"fill":{"type":"off_air"},"blocks":[
+                    {"start":"13:00","end":"14:00","source":{"type":"show","show":"A"}},
+                    {"start":"14:00","end":"14:30","source":{"type":"show","show":"B"}}]}"#,
+            ),
+        );
+        let mut cur = Cursors::new();
+        let day = at("UTC", "2026-03-02 13:00");
+        let items = s.gen(&mut cur, day, day + 90 * 60_000);
+        let aired = shows(&items);
+        assert_eq!(aired.len(), 3, "{aired:?}");
+        assert_eq!(aired[1].start_ms, day + 30 * 60_000);
+        assert!(
+            aired[1].end_ms <= day + 60 * 60_000,
+            "the 70-minute one waits"
+        );
+        assert_eq!(aired[2].start_ms, day + 60 * 60_000, "B starts on time");
+    }
+
+    #[test]
+    fn a_show_with_nothing_short_enough_still_airs() {
+        let cat = catalog_of_minutes(&[("A", &[50, 50])]);
+        let s = Setup::new(
+            cat,
+            lineup(
+                r#"{"grid_minutes":30,"fill":{"type":"off_air"},"blocks":[
+                    {"start":"13:00","end":"13:30","source":{"type":"show","show":"A"}}]}"#,
+            ),
+        );
+        let day = at("UTC", "2026-03-02 13:00");
+        let items = s.gen(&mut Cursors::new(), day, day + 30 * 60_000);
+        assert_eq!(shows(&items).len(), 1);
+        assert_eq!(shows(&items)[0].start_ms, day);
+    }
+
+    #[test]
+    fn a_long_video_in_the_commercials_folder_is_never_a_commercial() {
+        let l = lineup(
+            r#"{"grid_minutes":30,"ads":{"max_clip_seconds":120,"mid_breaks":false},"blocks":[{"start":"00:00","end":"24:00","source":{"type":"show","show":"A"}}]}"#,
+        );
+        let mut s = Setup::new(catalog_of_minutes(&[("A", &[12, 12, 12])]), l);
+        let mut pool = ad_pool(10);
+        pool.pool.ads.push(crate::ads::AdClip {
+            id: 9999,
+            dur_ms: 15 * 60_000,
+            year: None,
+        });
+        s.ads = Some(pool);
+        let from = at("UTC", "2026-03-02 00:00");
+        let items = s.gen(&mut Cursors::new(), from, from + 6 * 60 * 60_000);
+        assert!(items.iter().any(|i| i.kind == ItemKind::Commercial));
+        assert!(items.iter().all(|i| i.media_id != Some(9999)));
     }
 }

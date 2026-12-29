@@ -110,6 +110,8 @@ public struct AdSettings: Equatable, Sendable {
     public var podSeconds = 120
     public var maxBreaks = 4
     public var noRepeat = 12
+    /// Longer clips are never used in a break (0 = any length).
+    public var maxClipSeconds = 180
     public var midBreaks = true
     public var brb = true, backTo = true, upNext = true, stationId = true
     public var laterTodayEvery = 3
@@ -125,6 +127,7 @@ public struct AdSettings: Equatable, Sendable {
         o.set(["pod_seconds"], .number(Double(podSeconds)))
         o.set(["max_breaks"], .number(Double(maxBreaks)))
         o.set(["no_repeat"], .number(Double(noRepeat)))
+        o.set(["max_clip_seconds"], .number(Double(maxClipSeconds)))
         o.set(["mid_breaks"], .bool(midBreaks))
         o.set(["bumpers", "brb"], .bool(brb))
         o.set(["bumpers", "back_to"], .bool(backTo))
@@ -242,6 +245,7 @@ public struct LineupSettings: Equatable, Sendable {
             v.podSeconds = a.get(["pod_seconds"])?.intValue ?? v.podSeconds
             v.maxBreaks = a.get(["max_breaks"])?.intValue ?? v.maxBreaks
             v.noRepeat = a.get(["no_repeat"])?.intValue ?? v.noRepeat
+            v.maxClipSeconds = a.get(["max_clip_seconds"])?.intValue ?? v.maxClipSeconds
             v.midBreaks = a.get(["mid_breaks"])?.boolValue ?? true
             v.brb = a.get(["bumpers", "brb"])?.boolValue ?? true
             v.backTo = a.get(["bumpers", "back_to"])?.boolValue ?? true
@@ -295,6 +299,7 @@ public struct LineupSettings: Equatable, Sendable {
             l.set(["ads", "pod_seconds"], .number(Double(a.podSeconds)))
             l.set(["ads", "max_breaks"], .number(Double(a.maxBreaks)))
             l.set(["ads", "no_repeat"], .number(Double(a.noRepeat)))
+            l.set(["ads", "max_clip_seconds"], .number(Double(a.maxClipSeconds)))
             l.set(["ads", "mid_breaks"], .bool(a.midBreaks))
             l.set(["ads", "bumpers", "brb"], .bool(a.brb))
             l.set(["ads", "bumpers", "back_to"], .bool(a.backTo))

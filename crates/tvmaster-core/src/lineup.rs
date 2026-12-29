@@ -263,6 +263,13 @@ impl CBlock<'_> {
         zone.to_utc_ms(at)
     }
 
+    /// UTC end of the showing of this slot that contains `local` (call only while it is active).
+    pub fn showing_end(&self, zone: &Zone, local: NaiveDateTime) -> i64 {
+        let minutes = (self.end + 24 * 60 - self.start) % (24 * 60);
+        let minutes = if minutes == 0 { 24 * 60 } else { minutes };
+        self.showing_start(zone, local) + i64::from(minutes) * 60_000
+    }
+
     pub fn active(&self, local: NaiveDateTime) -> bool {
         let m = local.hour() * 60 + local.minute();
         let wd = local.weekday().num_days_from_monday() as usize;
