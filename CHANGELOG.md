@@ -2,7 +2,7 @@
 
 ## 1.9.0
 
-- **Time slots keep their start times.** When the next episode is too long for what is left of a time slot, one that fits airs instead, so the next programme is not pushed late. (If no episode is short enough, it airs as before.)
+- **Time slots keep their start times.** When the next episode is too long for what is left of a time slot, one that fits airs instead, so the next programme is not pushed late. When a slot has already had a programme and nothing else fits, the channel's "coming up" card holds until the next one. An episode a few seconds over its half hour no longer pushes the schedule on.
 - **Longest commercial.** *Commercials → Break timing* sets how long a clip may be and still air in a break (3 minutes unless you change it), so a long video in a commercials folder is never played as an ad.
 - **Server status page lists each drive once**, not once for every folder mounted from it.
 

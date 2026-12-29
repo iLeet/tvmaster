@@ -90,7 +90,8 @@ struct Active<'l> {
     label: String,
     /// For a "one episode" slot: when this showing of it began.
     once_from: Option<i64>,
-    /// When this showing of a time slot is over (not set for events).
+    /// When this showing of a time slot began and is over (not set for events).
+    starts: Option<i64>,
     ends: Option<i64>,
 }
 
@@ -102,6 +103,7 @@ fn resolve<'l>(c: &Compiled<'l>, t_ms: i64) -> Option<Active<'l>> {
                 scope: Some(format!("event:{}", e.name.to_lowercase())),
                 label: e.name.to_string(),
                 once_from: None,
+                starts: None,
                 ends: None,
             });
         }
@@ -113,6 +115,7 @@ fn resolve<'l>(c: &Compiled<'l>, t_ms: i64) -> Option<Active<'l>> {
             scope: None,
             label: b.name.to_string(),
             once_from: b.once.then(|| b.showing_start(&c.zone, local)),
+            starts: Some(b.showing_start(&c.zone, local)),
             ends: Some(b.showing_end(&c.zone, local)),
         })
     };
@@ -334,6 +337,10 @@ impl Gen<'_> {
 
 /// Start time to begin scheduling from: the grid slot containing `ms`
 /// (or `ms` itself when the lineup has no grid).
+/// An episode may run this far past a grid line without pushing the next programme a whole step on
+/// (a "30-minute" video that is really 30:05).
+const GRID_SLACK_MS: i64 = 45_000;
+
 /// How many episodes are looked through for one that fits what is left of a time slot.
 const FIT_TRIES: usize = 12;
 
@@ -428,6 +435,7 @@ pub fn generate(
             None => (&fill, None, None),
         };
 
+        let before_pick = gen.cursors.clone();
         let mut pick = None;
         // "Test screen" policy: time outside your time slots is the off-air screen, not more programmes.
         // A "one episode" slot airs only at its start; the rest of the slot is a gap.
@@ -461,18 +469,40 @@ pub fn generate(
 
         // Time slots keep their start times: an episode too long for what is left of this one is
         // passed over for one that fits, so the next programme is not pushed late.
-        if let (Some(_), Some(ends), Some(first)) =
-            (grid, active.as_ref().and_then(|a| a.ends), pick.as_ref())
-        {
-            if !spent && t + first.dur_ms as i64 > ends {
+        if let (Some(_), Some(began), Some(ends), Some(first)) = (
+            grid,
+            active.as_ref().and_then(|a| a.starts),
+            active.as_ref().and_then(|a| a.ends),
+            pick.as_ref(),
+        ) {
+            let room = ends + GRID_SLACK_MS - t;
+            if !spent && first.dur_ms as i64 > room {
                 let kept = gen.cursors.clone();
                 let fits = (0..FIT_TRIES)
                     .map_while(|_| gen.pick_with_fallback(src, &fill, scope.as_deref(), t))
-                    .find(|p| t + p.dur_ms as i64 <= ends);
-                match fits {
-                    Some(p) => pick = Some(p),
-                    // Nothing is short enough: air the first one after all.
-                    None => *gen.cursors = kept,
+                    .find(|p| p.dur_ms as i64 <= room);
+                if let Some(p) = fits {
+                    pick = Some(p);
+                } else if t > began + GRID_SLACK_MS {
+                    // The slot has had its programme: the station's "coming up" card until the next,
+                    // and the episode that did not fit airs another time.
+                    *gen.cursors = before_pick;
+                    out.push(ScheduledItem {
+                        kind: ItemKind::Filler,
+                        media_id: None,
+                        start_ms: t,
+                        end_ms: ends,
+                        cursor_key: None,
+                        cursor_pos: None,
+                        label: label.clone(),
+                        in_ms: 0,
+                        bumper: None,
+                    });
+                    t = ends;
+                    continue;
+                } else {
+                    // Every episode is longer than the slot: air it rather than nothing.
+                    *gen.cursors = kept;
                 }
             }
         }
@@ -502,7 +532,14 @@ pub fn generate(
         // With commercials on and no grid, the slot grows by the ad budget;
         // on a grid the ad budget is whatever is left of the slot.
         let slot_end = match (grid, ads_cfg) {
-            (Some(g), _) => compiled.zone.next_grid(end, g),
+            (Some(g), _) => {
+                let over = end - compiled.zone.floor_grid(end, g);
+                if end > t + GRID_SLACK_MS && over <= GRID_SLACK_MS {
+                    end
+                } else {
+                    compiled.zone.next_grid(end, g)
+                }
+            }
             (None, Some(a)) => end + loose_budget_ms(a, &ad_inputs.pool, p.dur_ms) as i64,
             (None, None) => end,
         };
@@ -1832,5 +1869,47 @@ mod tests {
         let items = s.gen(&mut Cursors::new(), from, from + 6 * 60 * 60_000);
         assert!(items.iter().any(|i| i.kind == ItemKind::Commercial));
         assert!(items.iter().all(|i| i.media_id != Some(9999)));
+    }
+
+    #[test]
+    fn after_its_programme_a_slot_shows_the_coming_up_card_rather_than_run_late() {
+        // 40 then 50 minutes in a one-hour slot: the second never fits what is left.
+        let cat = catalog_of_minutes(&[("A", &[40, 50]), ("B", &[25])]);
+        let s = Setup::new(
+            cat,
+            lineup(
+                r#"{"grid_minutes":15,"fill":{"type":"off_air"},"blocks":[
+                    {"start":"13:00","end":"14:00","source":{"type":"show","show":"A"}},
+                    {"start":"14:00","end":"14:30","source":{"type":"show","show":"B"}}]}"#,
+            ),
+        );
+        let day = at("UTC", "2026-03-02 13:00");
+        let mut cur = Cursors::new();
+        let items = s.gen(&mut cur, day, day + 90 * 60_000);
+        assert_contiguous(&items);
+        let aired = shows(&items);
+        assert_eq!(aired.len(), 2, "{aired:?}");
+        assert_eq!(aired[1].start_ms, day + 60 * 60_000, "B starts on time");
+        assert!(items
+            .iter()
+            .any(|i| i.kind == ItemKind::Filler && i.end_ms == day + 60 * 60_000));
+        // The one that did not fit is next in line, not skipped.
+        assert_eq!(cur["show:a"].reserved, 1);
+    }
+
+    #[test]
+    fn a_few_seconds_over_does_not_push_the_next_programme_a_step_on() {
+        let cat = Catalog::build(&[MediaRef {
+            id: 1,
+            show: Some("A".into()),
+            season: Some(1),
+            episode: Some(1),
+            sort_key: "a".into(),
+            duration_ms: 30 * 60_000 + 6_000,
+        }]);
+        let s = Setup::new(cat, lineup(r#"{"grid_minutes":15}"#));
+        let day = at("UTC", "2026-03-02 13:00");
+        let items = s.gen(&mut Cursors::new(), day, day + 45 * 60_000);
+        assert_eq!(shows(&items)[1].start_ms, day + 30 * 60_000 + 6_000);
     }
 }
