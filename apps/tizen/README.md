@@ -50,9 +50,12 @@ TV is remembered, but only for the build it was typed into: reinstalling with a 
 3. Create the certificate (once a year, see below): run Certificate Manager
    (`open ~/tizen-studio/tools/certificate-manager/certificate-manager.app`), create a **Samsung** certificate
    profile for a **TV**, sign in with your Samsung account, and add your TV's DUID (`sdb shell 0 getduid`).
-   Name the profile `TVDev`. **Quit Certificate Manager afterwards**: while it is open it holds the TV's only
+   Name the profile `TVDev2`. **Quit Certificate Manager afterwards**: while it is open it holds the TV's only
    debug connection and `sdb connect` fails.
 4. `scripts/build-install.sh --tv <TV IP> --server http://<TVMaster IP>:8787` packages, signs, installs and starts it.
+
+   Keep its password somewhere safe. If you reinstall the Tizen tools later, `scripts/add-certificate.sh` registers the
+   certificate again (it asks for that password).
 
 Updating the app later is only step 4 (about 5 seconds).
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Build, sign, install and start TVMaster Guide on a Samsung TV in developer mode.
 #
-#   scripts/build-install.sh --tv 10.0.0.243 [--server http://10.0.0.249:8787] [--profile TVDev] [--no-launch]
+#   scripts/build-install.sh --tv 10.0.0.243 [--server http://10.0.0.249:8787] [--profile TVDev2] [--no-launch]
 #
 # --tv       the TV's IP address (its Developer Mode "Host PC IP" must be this computer's address)
 # --server   TVMaster address built into the app as its default (it can also be changed on the TV with the Red key)
-# --profile  the security profile made in Certificate Manager (default TVDev)
+# --profile  the security profile made in Certificate Manager (default TVDev2)
 #
 # Environment: TIZEN_HOME (default ~/tizen-studio), TV, SERVER, PROFILE can be used instead of the flags.
 set -euo pipefail
@@ -14,7 +14,7 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 TIZEN_HOME="${TIZEN_HOME:-$HOME/tizen-studio}"
 TV="${TV:-}"
 SERVER="${SERVER:-}"
-PROFILE="${PROFILE:-TVDev}"
+PROFILE="${PROFILE:-TVDev2}"
 LAUNCH=1
 APP_ID="TVMGuide01.Guide"
 
