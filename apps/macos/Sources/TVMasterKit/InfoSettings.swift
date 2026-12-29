@@ -33,6 +33,7 @@ public struct InfoSettings: Equatable, Sendable {
         ("tonight", "On tonight", "What is on now and next, on every channel"),
         ("clock", "Clock", "The time and the date, large"),
         ("photo", "Picture", "A picture across the whole screen, with a caption"),
+        ("server", "Server status", "Processor, memory, disk space and what is on air, live"),
     ]
 
     public init(info: JSONValue?) {
@@ -63,6 +64,7 @@ public struct InfoSettings: Equatable, Sendable {
         switch kind {
         case "headlines": s.title = "Headlines"
         case "tonight": s.title = "On tonight"
+        case "server": s.title = "Server status"
         case "text": s.title = "Notice"
         default: break
         }

@@ -143,6 +143,10 @@ pub trait ScheduleSource: Send + Sync + 'static {
     fn tonight(&self, _channel: &str, _now_ms: i64) -> Vec<TonightRow> {
         Vec::new()
     }
+    /// Facts about the server itself, for an info channel's "server status" page.
+    fn server_info(&self, _channel: &str) -> Vec<tvmaster_render::info::ListItem> {
+        Vec::new()
+    }
 }
 
 /// What is on now, and what comes next, on one channel.

@@ -458,7 +458,7 @@ export interface PromoDraft {
 
 // ---- info channels, day parts and the channel creator
 
-export type SlideKind = 'text' | 'headlines' | 'tonight' | 'clock' | 'photo';
+export type SlideKind = 'text' | 'headlines' | 'tonight' | 'clock' | 'photo' | 'server';
 export interface InfoSlide { kind: SlideKind; title: string; lines: string[]; picture: string | null; seconds: number | null }
 export interface InfoConfig {
   about: string | null;

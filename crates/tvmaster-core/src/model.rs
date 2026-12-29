@@ -743,10 +743,12 @@ pub enum SlideKind {
     Clock,
     /// A picture, full screen, with a caption.
     Photo,
+    /// How the TVMaster server is doing: processor, memory, disks, what is on air.
+    Server,
 }
 
 impl SlideKind {
-    pub const ALL: [(&'static str, &'static str, &'static str); 5] = [
+    pub const ALL: [(&'static str, &'static str, &'static str); 6] = [
         (
             "text",
             "Notice",
@@ -767,6 +769,11 @@ impl SlideKind {
             "photo",
             "Picture",
             "A picture across the whole screen, with a caption",
+        ),
+        (
+            "server",
+            "Server status",
+            "Processor, memory, disk space and what is on air, live",
         ),
     ];
 }
@@ -933,6 +940,9 @@ impl InfoConfig {
         }
         if has(SlideKind::Tonight) {
             parts.push("What's on tonight");
+        }
+        if has(SlideKind::Server) {
+            parts.push("Server status");
         }
         if has(SlideKind::Text) {
             parts.push("Notices");

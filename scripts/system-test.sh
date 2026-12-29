@@ -398,6 +398,15 @@ api -XDELETE "$H/api/v1/channels/mixguide" >/dev/null
 curl -s -o "$W/classic.png" -XPOST "${auth[@]}" -H 'content-type: application/json' -d '{"kind":"up_next","design":null,"t":2}' "$H/api/v1/screens/preview"
 [[ "$(head -c 4 "$W/classic.png" | tail -c 3)" == "PNG" ]] && ok "the classic screen has a preview too" || bad "classic preview"
 
+# ---- a channel about the server itself -----------------------------------------
+section "Server info channel"
+api -XPOST "$H/api/v1/channels" -d '{"id":"srv","number":72,"name":"Server Info","kind":"info","info":{"slides":[{"kind":"server"},{"kind":"clock"}],"seconds":4}}' >/dev/null
+curl -s -D "$W/srv.hdr" -o "$W/srv.png" -XPOST "${auth[@]}" -H 'content-type: application/json' -d '{"info":{"slides":[{"kind":"server"}]},"name":"Server Info"}' "$H/api/v1/info/preview"
+grep -qi 'x-page-count: [2-9]' "$W/srv.hdr" && [[ -s "$W/srv.png" ]] && ok "the server status page is drawn, in pages of five facts" || bad "server status preview" "$(head -3 "$W/srv.hdr")"
+OUT="$(ffmpeg -hide_banner -loglevel error -y -t 7 -i "$H/stream/srv/index.m3u8?token=$TOKEN" -f null - 2>&1 | grep -v 'non monotonically' | tail -2)"
+[[ -z "$OUT" ]] && ok "a server info channel streams" || bad "server info stream" "$OUT"
+api -XDELETE "$H/api/v1/channels/srv" >/dev/null
+
 # docker stop and systemd send SIGTERM: it must stop cleanly, like Ctrl-C does
 "$BIN" serve --bind "127.0.0.1:$HP2" --data-dir "$W/data3" >"$W/server4.log" 2>&1 &
 PID2=$!

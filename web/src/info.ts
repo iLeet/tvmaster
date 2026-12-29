@@ -14,7 +14,7 @@ export function withInfoDefaults(i: Partial<InfoConfig> | undefined): InfoConfig
 export function newSlide(kind: SlideKind): InfoSlide {
   return {
     kind,
-    title: kind === 'headlines' ? 'Headlines' : kind === 'tonight' ? 'On tonight' : kind === 'text' ? 'Notice' : '',
+    title: kind === 'headlines' ? 'Headlines' : kind === 'tonight' ? 'On tonight' : kind === 'server' ? 'Server status' : kind === 'text' ? 'Notice' : '',
     lines: [],
     picture: null,
     seconds: null,

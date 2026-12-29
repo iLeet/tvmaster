@@ -112,13 +112,33 @@ const App = (() => {
     tune(ch, true);
   }
 
+  // The server may simply have a new address (a router restart): find it and carry on. Not with an
+  // access token set, which belongs to one server.
+  let searching = 0;
+  function lookForServer() {
+    if (Cfg.get('token') || Cfg.get('demo')) return;
+    Finder.find().then((url) => {
+      if (!url || !searching || Settings.isOpen() || url === Cfg.get('server')) return;
+      clearInterval(searching);
+      searching = 0;
+      Cfg.setServer(url, '');
+      Toast.show('Found TVMaster at ' + url, 5000);
+      reconnect();
+    });
+  }
+
   function onStore(ev, arg) {
     if (ev === 'offline') {
-      Status.show('Cannot reach TVMaster', Cfg.get('server') + '\nCheck that the server is running. Retrying...\n\nPress Red to change the server address.');
+      Status.show('Cannot reach TVMaster', Cfg.get('server') + '\nCheck that the server is running. Retrying, and looking for it on your network...\n\nPress Red to change the server address.');
+      clearInterval(searching);
+      searching = setInterval(lookForServer, 45000);
+      lookForServer();
       return;
     }
     if (ev === 'tv') { onRemote(arg); return; }
     if (ev !== 'channels') { Banner.refresh(); return; }
+    clearInterval(searching);
+    searching = 0;
     const list = Store.channels();
     if (!list.length) {
       Player.stop();

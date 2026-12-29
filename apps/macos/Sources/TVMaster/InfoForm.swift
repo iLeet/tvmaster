@@ -151,9 +151,9 @@ private struct SlideEditor: View {
             case "photo":
                 PictureChooser(title: "Picture (fills the screen)", path: $slide.picture)
                 TextField("Caption", text: $slide.title)
-            case "headlines", "tonight":
+            case "headlines", "tonight", "server":
                 TextField("Title", text: $slide.title)
-                Text(slide.kind == "headlines" ? "Five headlines to a page, as many pages as there are headlines." : "Five channels to a page: what is on now, and what comes next.")
+                Text(slide.kind == "headlines" ? "Five headlines to a page, as many pages as there are headlines." : slide.kind == "server" ? "Processor, memory, disk space, what is on air and how long it has been up, read live. Anyone who can watch the channel sees it." : "Five channels to a page: what is on now, and what comes next.")
                     .font(.caption).foregroundStyle(.secondary)
             default:
                 Text("The time and the date, large.").font(.caption).foregroundStyle(.secondary)

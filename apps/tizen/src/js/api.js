@@ -78,9 +78,9 @@ const Api = (() => {
   }
 
   // Try an address without saving it: is there a TVMaster there?
-  async function probe(url, token) {
+  async function probe(url, token, wait) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : 0;
+    const timer = ctl ? setTimeout(() => ctl.abort(), wait || 6000) : 0;
     try {
       const u = url.replace(/\/+$/, '') + '/api/v1/health';
       const r = await fetch(token ? u + '?token=' + encodeURIComponent(token) : u, { cache: 'no-store', signal: ctl ? ctl.signal : undefined });

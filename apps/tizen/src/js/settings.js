@@ -2,7 +2,7 @@
 // Settings screen (Red key): the TVMaster server address and, if the server needs one, its access token.
 // On a Samsung TV, OK on a field opens the on-screen keyboard.
 const Settings = (() => {
-  const IDS = ['set-server', 'set-token', 'set-save', 'set-reset', 'set-cancel'];
+  const IDS = ['set-server', 'set-token', 'set-save', 'set-find', 'set-reset', 'set-cancel'];
   let isOpen = false;
   let idx = 0;
   let busy = false;
@@ -34,8 +34,9 @@ const Settings = (() => {
     busy = false;
     el('set-server').value = Cfg.get('server');
     el('set-token').value = Cfg.get('token') || '';
-    msg('Type the address of your TVMaster server, e.g. 10.0.0.251');
+    msg('Choose “Find my server”, or type its address, e.g. ' + Cfg.builtIn().replace(/^https?:\/\//, ''));
     el('settings').classList.remove('hide');
+    document.body.classList.add('settings-open');
     focus(0);
   }
 
@@ -43,6 +44,20 @@ const Settings = (() => {
     isOpen = false;
     try { document.activeElement.blur(); } catch (x) { /* nothing focused */ }
     el('settings').classList.add('hide');
+    document.body.classList.remove('settings-open');
+  }
+
+  async function find() {
+    if (busy) return;
+    busy = true;
+    msg('Looking for TVMaster on your network. This can take half a minute...');
+    const url = await Finder.find();
+    busy = false;
+    if (!isOpen) return;
+    if (!url) { msg('No TVMaster answered. Check that the server is on, or type its address.', true); return; }
+    el('set-server').value = url;
+    msg('Found one at ' + url);
+    save();
   }
 
   async function save() {
@@ -80,8 +95,10 @@ const Settings = (() => {
       case 'DOWN': focus(idx + 1); return true;
       case 'ENTER':
         if (inField) return false;
-        if (idx === 2) save(); else if (idx === 3) reset(); else close();
+        if (idx === 2) save(); else if (idx === 3) find(); else if (idx === 4) reset(); else close();
         return true;
+      case 'LEFT': if (inField) return false; focus(Math.max(2, idx - 1)); return true;
+      case 'RIGHT': if (inField) return false; focus(idx + 1); return true;
       case 'BACK': if (!busy) close(); return true;
       default: return !inField; // digits, letters, left/right go to the text field
     }

@@ -26,7 +26,7 @@ Channel surfing waits 0.3 s after the last press before tuning, so flicking thro
 stream for every channel passed.
 
 **Server address.** The address is built in when you install (`--server`), and can be changed on the TV any time:
-press **Red**, type it (OK on the field opens Samsung's on-screen keyboard; "10.0.0.251" is enough, port 8787 is
+press **Red**, type it (OK on the field opens Samsung's on-screen keyboard; "10.0.0.249" is enough, port 8787 is
 assumed), then **Save & connect**. It is tested against the server before it is kept. A server access token can be
 entered there too, if you turn the token on (`open_viewing` in TVMaster avoids needing one). An address typed on the
 TV is remembered, but only for the build it was typed into: reinstalling with a different `--server` uses that one.
@@ -107,3 +107,9 @@ scripts/
 Everything is drawn on a 1920x1080 stage that scales to the screen. On a TV the video is drawn by Samsung's
 AVPlay *behind* the web page, so the page is transparent and the guide has a hole where the picture shows; in a
 browser the same picture comes from `<video>` + hls.js.
+
+## A new server address
+
+If the server stops answering, the app looks for it at the other addresses on the same home network and
+switches to it by itself (not when an access token is set). Red also opens Settings, with **Find my server**.
+Reserving the server's address in your router avoids the problem.

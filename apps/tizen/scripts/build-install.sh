@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build, sign, install and start TVMaster Guide on a Samsung TV in developer mode.
 #
-#   scripts/build-install.sh --tv 10.0.0.243 [--server http://10.0.0.251:8787] [--profile TVDev] [--no-launch]
+#   scripts/build-install.sh --tv 10.0.0.243 [--server http://10.0.0.249:8787] [--profile TVDev] [--no-launch]
 #
 # --tv       the TV's IP address (its Developer Mode "Host PC IP" must be this computer's address)
 # --server   TVMaster address built into the app as its default (it can also be changed on the TV with the Red key)

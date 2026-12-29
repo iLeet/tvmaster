@@ -385,6 +385,12 @@ impl AppState {
                 wake: self.wake.clone(),
                 live: self.live.clone(),
                 headlines: self.headlines.clone(),
+                data_dir: self.data_dir.clone(),
+                playout: self
+                    .playout
+                    .as_ref()
+                    .map(Arc::downgrade)
+                    .unwrap_or_default(),
             }),
         }
     }

@@ -4,7 +4,7 @@
 // A server address typed on the TV (Red key) is remembered, but only for the build it was typed into:
 // if the app is rebuilt with a different built-in address, the built-in address wins again.
 const Cfg = (() => {
-  const DEFAULT_SERVER = 'http://10.0.0.251:8787'; /*SERVER*/
+  const DEFAULT_SERVER = 'http://10.0.0.249:8787'; /*SERVER*/
   // tvId/tvName: how this TV shows up under TVs in TVMaster (and on the remote). The id is a-z, 0-9, - and _.
   const v = { server: DEFAULT_SERVER, token: '', theme: 'station', demo: false, lastChannel: null, showGuideChannels: true, tvId: 'samsung-tv', tvName: 'Samsung TV' };
   let override = null; // { url, token, base }

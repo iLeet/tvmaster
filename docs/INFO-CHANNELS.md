@@ -13,6 +13,7 @@ Community bulletin, Picture show or Clock (all start from a sensible set of page
 | On tonight (`tonight`) | What is on now and what comes next, on every TV channel, five to a page. |
 | Clock (`clock`) | The time and date, large. |
 | Picture (`photo`) | A picture across the whole screen, with a caption. |
+| Server status (`server`) | The server itself, live: processor, memory, disk space, what is on air, library size and how long it has been up. Everyone who can watch the channel sees it. The *Server info* channel kind is this page and a clock. |
 
 Each page stays up for the channel's time (3-120 s) or its own (3-300 s). The channel also has a heading, a line for
 the guide saying what it is ("Local news"), the time and date at the top right (12- or 24-hour), a ticker along the

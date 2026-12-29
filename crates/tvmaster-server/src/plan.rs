@@ -169,6 +169,9 @@ pub struct DbSchedule {
     pub(crate) wake: Arc<Notify>,
     pub(crate) live: Arc<Mutex<crate::live::Book>>,
     pub(crate) headlines: crate::headlines::Book,
+    pub(crate) data_dir: Option<std::path::PathBuf>,
+    /// Weak: the manager holds the channel specs, which hold this.
+    pub(crate) playout: std::sync::Weak<tvmaster_playout::Manager>,
 }
 
 /// "8:30 PM", or "20:30" on a 24-hour clock.
@@ -492,6 +495,19 @@ impl ScheduleSource for DbSchedule {
     fn tonight(&self, channel: &str, now_ms: i64) -> Vec<tvmaster_playout::TonightRow> {
         let db = self.db.lock().unwrap_or_else(|p| p.into_inner());
         tonight_rows(&db, channel, now_ms)
+    }
+
+    fn server_info(&self, _channel: &str) -> Vec<tvmaster_render::info::ListItem> {
+        let playout = self.playout.upgrade();
+        let on_air: Vec<String> = playout
+            .as_ref()
+            .map(|p| p.running())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|c| c != tvmaster_core::COMMERCIAL_CHANNEL)
+            .collect();
+        let hardware = playout.is_some_and(|p| p.config().encoder.name() != "software");
+        crate::sysstats::server_rows(&self.db, self.data_dir.clone(), hardware, &on_air)
     }
 
     fn upcoming(&self, channel: &str, after_ms: i64, limit: usize) -> Upcoming {

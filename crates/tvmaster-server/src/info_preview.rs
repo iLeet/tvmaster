@@ -72,12 +72,29 @@ pub async fn preview(State(s): State<AppState>, Json(b): Json<Body>) -> ApiResul
     } else {
         headlines
     };
-    let count = tvmaster_playout::info_page_count(&b.info, &headlines, &tonight);
+    let server = if b
+        .info
+        .slides
+        .iter()
+        .any(|s| s.kind == tvmaster_core::SlideKind::Server)
+    {
+        let (db, dir) = (s.db.clone(), s.data_dir.clone());
+        let hardware = s
+            .playout
+            .as_ref()
+            .is_some_and(|p| p.config().encoder.name() != "software");
+        tokio::task::spawn_blocking(move || crate::sysstats::server_rows(&db, dir, hardware, &[]))
+            .await
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let count = tvmaster_playout::info_page_count(&b.info, &headlines, &tonight, &server);
     let (info, name, page) = (b.info, b.name, b.page);
     let png = tokio::task::spawn_blocking(move || {
         let th = tvmaster_playout::card_theme(&choice, &id);
         tvmaster_playout::info_preview_png(
-            &ffmpeg, &info, &name, &th, &headlines, &tonight, zone, now, page,
+            &ffmpeg, &info, &name, &th, &headlines, &tonight, &server, zone, now, page,
         )
     })
     .await

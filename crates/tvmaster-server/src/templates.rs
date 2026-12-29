@@ -123,6 +123,22 @@ const TEMPLATES: &[Template] = &[
         },
     },
     Template {
+        id: "info_server",
+        group: "Info channels",
+        kind: "info",
+        name: "Server info",
+        about: "How your TVMaster server is doing: processor, memory, disk space, what is on air",
+        channel_name: "Server Info",
+        needs: &[],
+        body: || {
+            json!({ "kind": "info", "info": {
+                "about": "Server status",
+                "slides": [slide("server", "", &[]), slide("clock", "", &[])],
+                "ticker_enabled": false,
+            } })
+        },
+    },
+    Template {
         id: "info_clock",
         group: "Info channels",
         kind: "info",
@@ -282,7 +298,8 @@ mod tests {
         let data = crate::plan::build_guide(&state.db(), "guide", crate::plan::now_ms()).unwrap();
         let titles: Vec<String> = data.rows.iter().map(|r| r.cells[0].title.clone()).collect();
         // (and the guide itself, which lists itself too)
-        assert_eq!(data.rows.len(), 6, "{titles:?}");
+        assert_eq!(data.rows.len(), 7, "{titles:?}");
+        assert!(titles.contains(&"Server status".to_string()));
         assert!(titles.contains(&"News and headlines".to_string()));
         assert!(titles.contains(&"What's on tonight".to_string()));
         assert!(titles.contains(&"Time and date".to_string()));

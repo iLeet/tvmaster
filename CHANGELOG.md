@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- **New info channel: Server info.** *New channel → Server info* makes a channel showing how your TVMaster server is doing: processor, memory, free disk space, what is on air, how many files are in the library and how long it has been up, read live. It is also a page kind ("Server status") you can add to any info channel. Everyone who can watch the channel sees it.
+- **Samsung TV app: the settings screen is usable again.** When the server could not be reached, the "Cannot reach TVMaster" card covered the settings, so they could not be seen or edited. Settings now sit on top and the card hides while they are open.
+- **Samsung TV app: finds a server that has moved.** If the server stops answering, the app looks for it at the other addresses on your network and switches to it (not when an access token is set), and Settings has **Find my server**. Its built-in address is now 10.0.0.249.
+
 ## 1.7.2
 
 - **Fixed:** the capacity guess on the Server page looked only at the processor's reading at that instant, so a machine that had been struggling for minutes (load above its thread count) could still be told it had room for four more channels. It now counts the recent load too.

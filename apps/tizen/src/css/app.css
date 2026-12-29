@@ -64,16 +64,18 @@ body.tv #vid { display: none; }
 
 #numpad { position: absolute; right: 100px; top: 70px; min-width: 200px; padding: 10px 30px; text-align: center; font-size: 100px;
   color: var(--accent); background: rgba(0,0,0,.7); border: 3px solid var(--panel-edge); border-radius: 10px; text-shadow: 3px 3px 0 #000; }
-#toast { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); padding: 16px 40px; font-size: 38px;
+#toast { position: absolute; z-index: 30; left: 50%; top: 80px; transform: translateX(-50%); padding: 16px 40px; font-size: 38px;
   background: rgba(0,0,0,.8); border: 2px solid var(--panel-edge); border-radius: 10px; white-space: nowrap; }
 
-#status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+#status { position: absolute; z-index: 10; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
 .st-card { min-width: 800px; max-width: 1300px; padding: 50px 70px; text-align: center; background: linear-gradient(180deg, #1342c7, #061458);
   border: 3px solid var(--panel-edge); border-radius: 14px; box-shadow: 0 10px 60px #000; }
 .st-title { font-size: 64px; color: var(--accent); margin-bottom: 18px; }
 .st-text { font-size: 38px; line-height: 1.4; white-space: pre-line; color: var(--text); font-weight: 400; }
 
-#settings { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.7); }
+/* Settings sit above the "cannot reach" card, which is hidden while they are open. */
+body.settings-open #status { display: none; }
+#settings { position: absolute; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.7); }
 .set-card { width: 1200px; max-width: 1200px; text-align: left; }
 .set-card .st-title { text-align: center; }
 .set-card label { display: block; margin: 22px 0 8px; font-size: 32px; color: var(--muted); }

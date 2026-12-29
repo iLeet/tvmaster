@@ -32,6 +32,8 @@ pub(crate) struct PageInputs<'a> {
     pub config: &'a InfoConfig,
     pub headlines: &'a [String],
     pub tonight: &'a [TonightRow],
+    /// The server's own facts, for a "server status" page.
+    pub server: &'a [ListItem],
     /// Pictures by their path on the server, already prepared (a page without its picture is
     /// left out, or shown without it).
     pub pictures: &'a HashMap<(String, bool), Picture>,
@@ -116,6 +118,22 @@ pub(crate) fn build_pages(i: &PageInputs) -> Vec<TimedPage> {
                                     sub: String::new(),
                                 })
                                 .collect(),
+                        },
+                        secs,
+                    });
+                }
+            }
+            SlideKind::Server => {
+                let title = if s.title.trim().is_empty() {
+                    "Server status".to_string()
+                } else {
+                    s.title.clone()
+                };
+                for chunk in i.server.chunks(PER_PAGE) {
+                    out.push(TimedPage {
+                        page: InfoPage::List {
+                            title: title.clone(),
+                            items: chunk.to_vec(),
                         },
                         secs,
                     });
@@ -207,11 +225,17 @@ fn load_pictures(ffmpeg: &Path, cfg: &InfoConfig) -> HashMap<(String, bool), Pic
 }
 
 /// How many pages the channel has right now (a headlines page can run to several).
-pub fn page_count(cfg: &InfoConfig, headlines: &[String], tonight: &[TonightRow]) -> usize {
+pub fn page_count(
+    cfg: &InfoConfig,
+    headlines: &[String],
+    tonight: &[TonightRow],
+    server: &[ListItem],
+) -> usize {
     build_pages(&PageInputs {
         config: cfg,
         headlines,
         tonight,
+        server,
         pictures: &HashMap::new(),
     })
     .len()
@@ -227,6 +251,7 @@ pub fn preview_png(
     theme: &tvmaster_render::Theme,
     headlines: &[String],
     tonight: &[TonightRow],
+    server: &[ListItem],
     zone: Zone,
     now_ms: i64,
     page: usize,
@@ -236,6 +261,7 @@ pub fn preview_png(
         config: cfg,
         headlines,
         tonight,
+        server,
         pictures: &pictures,
     });
     let page = page % pages.len().max(1);
@@ -371,10 +397,16 @@ pub(crate) async fn produce_info(
                         } else {
                             Vec::new()
                         };
+                        let server = if cfg2.slides.iter().any(|s| s.kind == SlideKind::Server) {
+                            src.server_info(&id)
+                        } else {
+                            Vec::new()
+                        };
                         let pages = build_pages(&PageInputs {
                             config: &cfg2,
                             headlines: &hl,
                             tonight: &tonight,
+                            server: &server,
                             pictures: &pics,
                         });
                         (pages, ticker_text(&cfg2, &hl))
@@ -478,6 +510,7 @@ mod tests {
             config: cfg,
             headlines: hl,
             tonight,
+            server: &[],
             pictures: &HashMap::new(),
         })
     }
@@ -574,5 +607,23 @@ mod tests {
         assert_eq!(z.clock_text(ms, true), "9:30 PM");
         assert_eq!(z.clock_text(ms, false), "21:30");
         assert_eq!(z.date_text(ms), "SUN NOV 15");
+    }
+
+    #[test]
+    fn a_server_status_page_lists_the_facts_five_to_a_page() {
+        let cfg = InfoConfig {
+            slides: vec![slide(SlideKind::Server, "")],
+            ..Default::default()
+        };
+        let rows: Vec<ListItem> = (0..7)
+            .map(|i| ListItem {
+                tag: "CPU".into(),
+                text: format!("line {i}"),
+                sub: String::new(),
+            })
+            .collect();
+        assert_eq!(page_count(&cfg, &[], &[], &rows), 2);
+        // nothing read yet: the clock stands in rather than a blank screen
+        assert_eq!(page_count(&cfg, &[], &[], &[]), 1);
     }
 }

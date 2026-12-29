@@ -75,8 +75,8 @@ function SlideCard({ n, total, s, slides, onChange, onMove, onRemove }: {
           <Field label="Caption"><input className="input" value={s.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
         </>
       )}
-      {(s.kind === 'headlines' || s.kind === 'tonight') && (
-        <Field label="Title" hint={s.kind === 'headlines' ? 'Five headlines to a page, as many pages as there are headlines.' : 'Five channels to a page: what is on now, and what comes next.'}>
+      {(s.kind === 'headlines' || s.kind === 'tonight' || s.kind === 'server') && (
+        <Field label="Title" hint={s.kind === 'headlines' ? 'Five headlines to a page, as many pages as there are headlines.' : s.kind === 'server' ? 'Processor, memory, disk space, what is on air and how long it has been up, read live. Anyone who can watch the channel sees it.' : 'Five channels to a page: what is on now, and what comes next.'}>
           <input className="input" value={s.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} />
         </Field>
       )}
